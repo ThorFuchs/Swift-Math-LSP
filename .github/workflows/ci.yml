@@ -24,6 +24,7 @@ jobs:
       - run: swift build -c release
       - name: Server answers over standard input and output
         run: |
+          apt-get update -q && apt-get install -yq --no-install-recommends python3
           BIN=$(swift build -c release --show-bin-path)/katex-language-server
           "$BIN" --version
           python3 Scripts/smoke.py "$BIN"
