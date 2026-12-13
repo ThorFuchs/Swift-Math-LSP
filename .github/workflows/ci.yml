@@ -1,0 +1,53 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+jobs:
+  linux:
+    name: Linux (Swift 6.4)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    container: swift:6.4.2-bookworm@sha256:14cd3926dfccf7cf1826ab21ac368cbf2caf4ae8f8ce3ba945e5cd124cd12376
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: swift --version
+      - run: swift build
+      - run: swift test
+      - run: swift build -c release
+      - name: Server answers over standard input and output
+        run: |
+          BIN=$(swift build -c release --show-bin-path)/katex-language-server
+          "$BIN" --version
+          python3 Scripts/smoke.py "$BIN"
+  macos:
+    name: macOS and iOS
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: swift --version
+      - run: swift build
+      - run: swift test
+      - name: Build the library for the iOS Simulator
+        run: |
+          SCHEME=$(xcodebuild -list -json | python3 -c '
+          import json, sys
+          schemes = json.load(sys.stdin)["workspace"]["schemes"]
+          for name in ("SwiftMathLSP", "Swift-Math-LSP-Package", "Swift-Math-LSP"):
+              if name in schemes:
+                  print(name); sys.exit(0)
+          sys.exit("No package scheme in " + ", ".join(schemes))
+          ')
+          xcodebuild -scheme "$SCHEME" -destination 'generic/platform=iOS Simulator' build
