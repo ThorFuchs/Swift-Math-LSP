@@ -1,5 +1,5 @@
 {
-  "originHash" : "724c28441b3b4eb478c1d0e5283f83bd4533c368c604f65b794534ece72f0316",
+  "originHash" : "ac2e3dd9ba23fecd00a06ba51f695db96416874acd1336e20d6f4a1208574f0d",
   "pins" : [
     {
       "identity" : "swift-asn1",
@@ -42,8 +42,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ThorFuchs/Swift-LSP.git",
       "state" : {
-        "branch" : "claude/server-side",
-        "revision" : "704fe8a837ed572eb7678debcb3e708a13dd591d"
+        "branch" : "main",
+        "revision" : "ea0a133628a60b38cbb30056fd352330ea741433"
       }
     },
     {
