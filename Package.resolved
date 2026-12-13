@@ -43,7 +43,7 @@
       "location" : "https://github.com/ThorFuchs/Swift-LSP.git",
       "state" : {
         "branch" : "claude/server-side",
-        "revision" : "50e5fbcd5120fc50f3a843f18f0e154e8617300e"
+        "revision" : "704fe8a837ed572eb7678debcb3e708a13dd591d"
       }
     },
     {
@@ -60,7 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/swiftlang/swift-tools-protocols.git",
       "state" : {
-        "revision" : "efc74460b73040add9091b043708fd5cacc86e1b"
+        "revision" : "d81024558da3bcd53748c4cfdaba10a49242442e",
+        "version" : "0.0.10"
       }
     }
   ],

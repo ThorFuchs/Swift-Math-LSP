@@ -14,8 +14,8 @@ let package = Package(
     dependencies: [
         // Until the language service is in a release of the engine.
         .package(url: "https://github.com/ThorFuchs/Swift-Math-Engine.git", branch: "claude/gallery-playground"),
-        // Swift-LSP pins swift-tools-protocols to a revision and has no
-        // versions yet, so it is a branch dependency.
+        // The server side of Swift-LSP is not in a release yet (0.1.0 has
+        // only the client), so it is a branch dependency.
         .package(url: "https://github.com/ThorFuchs/Swift-LSP.git", branch: "claude/server-side"),
     ],
     targets: [
