@@ -1,5 +1,5 @@
 {
-  "originHash" : "ac2e3dd9ba23fecd00a06ba51f695db96416874acd1336e20d6f4a1208574f0d",
+  "originHash" : "0810c11f4b7057a987a6f7014ec85135026cdfe02a112fcc54b585123b4404b8",
   "pins" : [
     {
       "identity" : "swift-asn1",
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ThorFuchs/Swift-Highlight.git",
       "state" : {
-        "revision" : "6bc995e5ff7ff62a17a2dbdf1d92d7a6ac6dd54e",
-        "version" : "1.5.1"
+        "revision" : "51728d2d560e12facb06ee7a41dcc58f09344f58",
+        "version" : "1.6.0"
       }
     },
     {
@@ -42,8 +42,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ThorFuchs/Swift-LSP.git",
       "state" : {
-        "branch" : "main",
-        "revision" : "ea0a133628a60b38cbb30056fd352330ea741433"
+        "revision" : "e44cf227b0247cbf9d9b386cb5381c76dad61c5b",
+        "version" : "0.2.0"
       }
     },
     {
@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ThorFuchs/Swift-Math-Engine.git",
       "state" : {
-        "branch" : "claude/gallery-playground",
-        "revision" : "3057b4c0ed2b5525729ce57c519a9b5f3df79272"
+        "branch" : "main",
+        "revision" : "8982b88ad497df61a303e5cbe7f31fdd2d3e835f"
       }
     },
     {
