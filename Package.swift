@@ -12,9 +12,8 @@ let package = Package(
         .executable(name: "katex-language-server", targets: ["katex-language-server"]),
     ],
     dependencies: [
-        // Until the language service is in a release of the engine
-        // (1.0.0-rc.2), follow its main branch.
-        .package(url: "https://github.com/ThorFuchs/Swift-Math-Engine.git", branch: "main"),
+        // 1.0.0-rc.2 is the first release with the language service.
+        .package(url: "https://github.com/ThorFuchs/Swift-Math-Engine.git", from: "1.0.0-rc.2"),
         // 0.2.0 is the first release with the server side.
         .package(url: "https://github.com/ThorFuchs/Swift-LSP.git", from: "0.2.0"),
     ],

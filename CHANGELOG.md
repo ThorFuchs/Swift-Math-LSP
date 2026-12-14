@@ -4,8 +4,8 @@
 
 ### Changed
 
-- Swift-LSP is required by version, 0.2.0 or later, instead of its main
-  branch. The engine follows its main branch until 1.0.0-rc.2 is released.
+- Swift-LSP is required by version, 0.2.0 or later, and Swift Math Engine
+  1.0.0-rc.2 or later, instead of their main branches.
 
 ### Added
 
