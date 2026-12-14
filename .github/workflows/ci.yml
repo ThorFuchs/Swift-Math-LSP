@@ -1,6 +1,13 @@
 name: CI
+# Pull requests and main; a branch push alone runs nothing (start the workflow
+# by hand), so that no commit runs twice. The package has no platform-specific
+# code, so its tests and the server smoke test run on Linux only. The macOS
+# runners are scarce: the macOS job only builds for macOS and the iOS
+# Simulator, and only when the change touches the sources or the manifest
+# (Scripts/changed-areas.py).
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -9,6 +16,19 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
+  changes:
+    name: Whether this change needs macOS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      apple: ${{ steps.areas.outputs.apple }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: areas
+        run: python3 Scripts/changed-areas.py
   linux:
     name: Linux (Swift 6.4)
     runs-on: ubuntu-24.04
@@ -30,6 +50,8 @@ jobs:
           python3 Scripts/smoke.py "$BIN"
   macos:
     name: macOS and iOS
+    needs: changes
+    if: needs.changes.outputs.apple == 'true'
     runs-on: xcode-27
     timeout-minutes: 45
     env:
@@ -40,7 +62,6 @@ jobs:
           persist-credentials: false
       - run: swift --version
       - run: swift build
-      - run: swift test
       - name: Build the library for the iOS Simulator
         run: |
           SCHEME=$(xcodebuild -list -json | python3 -c '
