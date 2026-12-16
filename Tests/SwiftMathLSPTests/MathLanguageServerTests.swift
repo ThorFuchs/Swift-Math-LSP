@@ -14,7 +14,7 @@ import Testing
         let regions = MathRegions.find(in: "x^2 + $y$", kind: .formula)
         #expect(regions.count == 1)
         #expect(regions[0].range == 0..<9)
-        #expect(regions[0].display)
+        #expect(regions[0].mode == .display)
     }
 
     @Test func findsKaTeXDelimiters() {

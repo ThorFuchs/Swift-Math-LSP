@@ -1,9 +1,11 @@
+import SwiftMathLanguageService
+
 /// A formula inside a document.
 public struct MathRegion: Hashable, Sendable {
     /// The formula's source, without its delimiters, in UTF-16 offsets of the document.
     public let range: Range<Int>
-    /// Whether the delimiters ask for display style, such as `$$` or `\[`.
-    public let display: Bool
+    /// The style the delimiters ask for: display for `$$` or `\[`, inline otherwise.
+    public let mode: MathMode
 }
 
 /// How a document holds formulas.
@@ -45,7 +47,7 @@ public enum MathRegions {
     /// The formulas of a document.
     public static func find(in text: String, kind: MathDocumentKind) -> [MathRegion] {
         let units = Array(text.utf16)
-        if kind == .formula { return [MathRegion(range: 0..<units.count, display: true)] }
+        if kind == .formula { return [MathRegion(range: 0..<units.count, mode: .display)] }
         var regions: [MathRegion] = []
         var i = 0
         var lineStart = true
@@ -101,7 +103,7 @@ public enum MathRegions {
                     let display = units[i + 1] == 91
                     let closer = display ? "\\]" : "\\)"
                     if let close = find(closer, from: i + 2) {
-                        regions.append(MathRegion(range: (i + 2)..<close, display: display))
+                        regions.append(MathRegion(range: (i + 2)..<close, mode: display ? .display : .inline))
                         i = close + 2
                         continue
                     }
@@ -111,7 +113,7 @@ public enum MathRegions {
                     let name = String(decoding: units[(i + 7)..<min(j, n)], as: UTF16.self)
                     if environments.contains(name), let close = find("\\end{\(name)}", from: j) {
                         let end = close + "\\end{\(name)}".utf16.count
-                        regions.append(MathRegion(range: i..<end, display: true))
+                        regions.append(MathRegion(range: i..<end, mode: .display))
                         i = end
                         continue
                     }
@@ -121,7 +123,7 @@ public enum MathRegions {
             case 36: // $
                 if at(i, "$$") {
                     if let close = find("$$", from: i + 2) {
-                        regions.append(MathRegion(range: (i + 2)..<close, display: true))
+                        regions.append(MathRegion(range: (i + 2)..<close, mode: .display))
                         i = close + 2
                         continue
                     }
@@ -134,7 +136,7 @@ public enum MathRegions {
                     // "$5 and $10": a closing $ followed by a digit is a price.
                     let after = close + 1 < n ? units[close + 1] : 32
                     if !(after >= 48 && after <= 57) {
-                        regions.append(MathRegion(range: (i + 1)..<close, display: false))
+                        regions.append(MathRegion(range: (i + 1)..<close, mode: .inline))
                         i = close + 1
                         continue
                     }
