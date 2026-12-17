@@ -6,6 +6,10 @@
 
 - Swift-LSP is required by version, 0.2.0 or later, and Swift Math Engine
   1.0.0-rc.2 or later, instead of their main branches.
+- Swift Math Engine 1.0.0-rc.3 or later is required. It reads Unicode input as
+  KaTeX does and accepts more of KaTeX's input, so fewer formulas get a
+  diagnostic. `MathRegion.display` is now `mode`, after the engine's
+  `mode: MathMode`.
 
 ### Added
 

@@ -167,7 +167,7 @@ public final class MathLanguageServer: LanguageServerHandler {
             var diagnostics: [LanguageServerProtocol.Diagnostic] = []
             for region in document.regions {
                 var service = state.service
-                service.mode = region.display ? .display : .inline
+                service.mode = region.mode
                 for problem in service.diagnostics(in: document.source(of: region)) {
                     let range = shifted(problem.range, by: region)
                     let severity: DiagnosticSeverity = switch problem.severity {
@@ -197,7 +197,7 @@ public final class MathLanguageServer: LanguageServerHandler {
             let offset = document.lines.offset(of: position)
             guard let region = document.region(containing: offset) else { return nil }
             var service = state.service
-            service.mode = region.display ? .display : .inline
+            service.mode = region.mode
             return (document, region, document.source(of: region), offset - region.range.lowerBound, service, state.snippets)
         }
     }
