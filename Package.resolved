@@ -1,5 +1,5 @@
 {
-  "originHash" : "3892f2c6fbc2b6ed00a45469b34304fa7ec5a0a94ab6e540a7c179d9061a7d43",
+  "originHash" : "f44160dd54e56b1596e664d2bbc39053345b9889b3b77b88537b75bab21e40af",
   "pins" : [
     {
       "identity" : "swift-asn1",
@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ThorFuchs/Swift-Math-Engine.git",
       "state" : {
-        "revision" : "736c53c12a53d5a3a21b02d6020494c1a2ca1bd3",
-        "version" : "1.0.0-rc.2"
+        "revision" : "33314a024ab447430b55c70f2e0a819c94e5fe3e",
+        "version" : "1.0.0-rc.3"
       }
     },
     {
