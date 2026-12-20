@@ -18,7 +18,7 @@ public final class MathLanguageServer: LanguageServerHandler {
     /// The name and version the server reports in `initialize`.
     public static let name = "katex-language-server"
     /// The server's version.
-    public static let version = "0.1.0"
+    public static let version = "0.1.1"
 
     /// The semantic token types, in the order of the legend.
     public static let tokenTypes = ["function", "enumMember", "operator", "keyword", "macro", "class",
