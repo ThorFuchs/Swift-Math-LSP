@@ -14,8 +14,8 @@ let package = Package(
     dependencies: [
         // 1.0.1 draws primes at the right size in every font.
         .package(url: "https://github.com/ThorFuchs/Swift-Math-Engine.git", from: "1.0.1"),
-        // 0.5.0 is the newest server side.
-        .package(url: "https://github.com/ThorFuchs/Swift-LSP.git", from: "0.5.0"),
+        // 0.5.1 writes integers such as line 10 as 10, not 1e1.
+        .package(url: "https://github.com/ThorFuchs/Swift-LSP.git", from: "0.5.1"),
     ],
     targets: [
         .target(
