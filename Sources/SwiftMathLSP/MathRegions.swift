@@ -41,8 +41,9 @@ public enum MathDocumentKind: Sendable, Equatable {
 /// stay text.
 public enum MathRegions {
     /// Environments that auto-render renders whole, delimiters included.
+    /// KaTeX 0.19.1 has no `multline`, so it stays text.
     static let environments = ["equation", "equation*", "align", "align*", "alignat", "alignat*",
-                               "gather", "gather*", "multline", "multline*", "CD"]
+                               "gather", "gather*", "CD"]
 
     /// The formulas of a document.
     public static func find(in text: String, kind: MathDocumentKind) -> [MathRegion] {

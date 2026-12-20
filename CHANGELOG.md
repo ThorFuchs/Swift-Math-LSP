@@ -1,8 +1,28 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
+
+The first release. See the [0.1.0 release notes](Documentation/RELEASE-NOTES-0.1.0.md).
+
+### Fixed
+
+- Positions on line 10, 20, … and other integers with trailing zeros reach
+  every client: with Swift-LSP 0.5.1 they are no longer written as `1e1`,
+  which editors built on Rust's serde (Helix, Zed) rejected.
+- Large documents get answers: with the old Swift-LSP 0.2.0 and Swift-JSON
+  1.12.1, semantic tokens for documents of about 150 formulas or more were
+  never answered.
+- `multline` is no longer treated as a math environment: KaTeX 0.19.1 has
+  none, so its auto-render leaves it as text.
 
 ### Changed
+
+- Swift Math Engine 1.0.1 (primes in every font) and Swift-LSP 0.5.1 are
+  the minimum versions.
+- An edit checks only the formulas it changed: diagnostics are cached per
+  formula source and style. A keystroke in a Markdown file with 1,000
+  formulas took about a second, during which hover and completion waited.
+- `initialize` reports the server's name and version (`serverInfo`).
 
 - Swift-LSP is required by version, 0.2.0 or later, and Swift Math Engine
   1.0.0-rc.2 or later, instead of their main branches.
@@ -13,6 +33,14 @@
 
 ### Added
 
+- Quick fixes (`textDocument/codeAction`): the command KaTeX's support
+  table names instead of an unsupported one, such as `\vert` for
+  `\arrowvert`, and up to three close spellings of an undefined command or
+  macro, such as `\alpha` for `\alpah`.
+- An outline (`textDocument/documentSymbol`) of the display formulas of a
+  Markdown or LaTeX document, named by their `\tag` and source.
+- Macros from `workspace/didChangeConfiguration`, under `katex.macros` or
+  `macros`; open documents are checked again.
 - `katex-language-server`, a KaTeX language server over standard input and
   output: diagnostics, completion, signature help, hover, semantic tokens,
   matching delimiters and folding, for `.katex` files and for formulas in

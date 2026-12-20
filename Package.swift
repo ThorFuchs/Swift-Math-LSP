@@ -12,10 +12,10 @@ let package = Package(
         .executable(name: "katex-language-server", targets: ["katex-language-server"]),
     ],
     dependencies: [
-        // 1.0.0-rc.2 is the first release with the language service.
-        .package(url: "https://github.com/ThorFuchs/Swift-Math-Engine.git", from: "1.0.0"),
-        // 0.2.0 is the first release with the server side.
-        .package(url: "https://github.com/ThorFuchs/Swift-LSP.git", from: "0.2.0"),
+        // 1.0.1 draws primes at the right size in every font.
+        .package(url: "https://github.com/ThorFuchs/Swift-Math-Engine.git", from: "1.0.1"),
+        // 0.5.0 is the newest server side.
+        .package(url: "https://github.com/ThorFuchs/Swift-LSP.git", from: "0.5.0"),
     ],
     targets: [
         .target(

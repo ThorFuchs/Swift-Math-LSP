@@ -28,6 +28,8 @@ import Testing
 
     @Test func environmentsAreWholeRegions() {
         #expect(sources("Text\n\\begin{align}a&=b\\end{align}") == ["\\begin{align}a&=b\\end{align}"])
+        // KaTeX has no multline: it stays text.
+        #expect(sources("\\begin{multline}a\\\\b\\end{multline}") == [])
     }
 
     @Test func documentKindFollowsLanguageAndExtension() {
@@ -170,5 +172,94 @@ import Testing
         await server.waitUntilClosed()
         #expect(await server.state == .closed)
     }
-}
 
+    // MARK: Quick fixes, outline, settings
+
+    private func startWithSwiftLSPCapabilities() async throws -> (LanguageServerConnection, AsyncStream<ServerNotification>) {
+        let (client, _) = try await MathLanguageServer.inProcess()
+        let notifications = await client.notifications()
+        let result = try await client.initialize(InitializeRequest(
+            rootURI: nil, initializationOptions: nil, capabilities: .swiftLSP, workspaceFolders: nil))
+        #expect(result.capabilities.documentSymbolProvider == .bool(true))
+        #expect(result.capabilities.codeActionProvider != nil)
+        return (client, notifications)
+    }
+
+    private func fixes(_ client: LanguageServerConnection, _ uri: DocumentURI, for diagnostic: LanguageServerProtocol.Diagnostic) async throws -> [CodeAction] {
+        let response = try await client.send(CodeActionRequest(
+            range: diagnostic.range, context: CodeActionContext(diagnostics: [diagnostic]), textDocument: TextDocumentIdentifier(uri)))
+        guard case .codeActions(let actions) = response else { return [] }
+        return actions
+    }
+
+    @Test func quickFixesForUnsupportedAndMisspelledCommands() async throws {
+        let (client, notifications) = try await startWithSwiftLSPCapabilities()
+        try await open(client, markdown, "Bars $a \\arrowvert b$ and $\\alpah + 1$.")
+        let published = try #require(await nextDiagnostics(notifications))
+        #expect(published.diagnostics.count == 2)
+        let unsupported = try #require(published.diagnostics.first { $0.message.contains("arrowvert") })
+        let swap = try await fixes(client, markdown, for: unsupported)
+        #expect(swap.map(\.title) == ["Change to \\vert"])
+        #expect(swap.first?.kind == .quickFix)
+        #expect(swap.first?.edit?.changes?[markdown]?.first?.newText == "\\vert")
+        let misspelled = try #require(published.diagnostics.first { $0.message.contains("alpah") })
+        let spelling = try await fixes(client, markdown, for: misspelled)
+        #expect(spelling.first?.title == "Change to \\alpha")
+        // The edit replaces the name, not the space the diagnostic takes in after it.
+        let edited = try #require(spelling.first?.edit?.changes?[markdown]?.first?.range)
+        #expect(edited.lowerBound == misspelled.range.lowerBound)
+        #expect(edited.upperBound.utf16index - edited.lowerBound.utf16index == "\\alpah".utf16.count)
+        await client.close()
+    }
+
+    @Test func replacementsAreFoundOffline() {
+        #expect(MathLanguageServer.replacements(for: "\\raise", message: "", macros: []) == [])
+        #expect(MathLanguageServer.replacements(for: "\\mit", message: "", macros: []) == ["\\mathit"])
+        #expect(MathLanguageServer.replacements(for: "\\Rr", message: "Undefined control sequence: \\Rr", macros: ["\\RR"]).first == "\\RR")
+        #expect(MathLanguageServer.replacements(for: "\\fracc", message: "Undefined control sequence: \\fracc", macros: []).first == "\\frac")
+        #expect(MathLanguageServer.replacements(for: "\\qwertzuiop", message: "Undefined control sequence", macros: []) == [])
+        #expect(MathLanguageServer.editDistance(Array("alpah".unicodeScalars), Array("alpha".unicodeScalars), limit: 2) == 1)
+    }
+
+    @Test func outlineListsDisplayFormulas() async throws {
+        let (client, _) = try await startWithSwiftLSPCapabilities()
+        try await open(client, markdown, "Inline $x$.\n\n$$E = mc^2 \\tag{1}$$\n\n\\begin{align}a &= b\\end{align}\n")
+        let response = try await client.send(DocumentSymbolRequest(textDocument: TextDocumentIdentifier(markdown)))
+        guard case .documentSymbols(let symbols)? = response else { Issue.record("no symbols"); return }
+        #expect(symbols.map(\.name) == ["(1) E = mc^2", "\\begin{align}a &= b\\end{align}"])
+        #expect(symbols.map(\.detail) == ["display formula", "align"])
+        #expect(symbols.first?.range.lowerBound.line == 2)
+        await client.close()
+    }
+
+    @Test func macrosFromSettingsRecheckOpenDocuments() async throws {
+        let (client, notifications) = try await start()
+        try await open(client, formula, "x \\in \\RR", language: Language(rawValue: "katex"))
+        #expect(try #require(await nextDiagnostics(notifications)).diagnostics.count == 1)
+        try await client.send(DidChangeConfigurationNotification(settings: .unknown(
+            .dictionary(["katex": .dictionary(["macros": .dictionary(["\\RR": .string("\\mathbb{R}")])])]))))
+        #expect(try #require(await nextDiagnostics(notifications)).diagnostics.isEmpty)
+        await client.close()
+    }
+
+    @Test func reportsNameAndVersion() async throws {
+        let server = MathLanguageServer()
+        let result = server.initialize(InitializeRequest(rootURI: nil, capabilities: ClientCapabilities(), workspaceFolders: nil))
+        #expect(result.serverInfo.name == "katex-language-server")
+        #expect(result.serverInfo.version == MathLanguageServer.version)
+    }
+
+    @Test func editsRecheckOnlyChangedFormulas() async throws {
+        let server = MathLanguageServer()
+        let uri = markdown
+        let text = (0..<50).map { "$x_{\($0)}$" }.joined(separator: "\n\n")
+        server.state.withLock { $0.documents[uri] = MathLanguageServer.Document(text: text, version: 1, kind: .delimited) }
+        _ = server.diagnostics(for: uri)
+        #expect(server.state.withLock { $0.problems.count } == 50)
+        server.state.withLock { state in
+            state.documents[uri]?.replace(text.replacingOccurrences(of: "x_{0}", with: "y_{0}"))
+        }
+        _ = server.diagnostics(for: uri)
+        #expect(server.state.withLock { $0.problems.count } == 51)
+    }
+}
