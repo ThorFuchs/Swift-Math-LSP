@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.1
+
+See the [0.1.1 release notes](Documentation/RELEASE-NOTES-0.1.1.md).
+
+### Fixed
+
+- Swift-LSP 0.5.1 is required and resolved. The 0.1.0 tag still pinned
+  Swift-LSP 0.5.0, so a server built from it wrote line 10 as `1e1`, which
+  editors built on Rust's serde (Helix, Zed) reject.
+
 ## 0.1.0
 
 The first release. See the [0.1.0 release notes](Documentation/RELEASE-NOTES-0.1.0.md).

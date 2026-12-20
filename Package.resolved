@@ -1,5 +1,5 @@
 {
-  "originHash" : "38666f33e47dac85cd1acfe7ca31ecd339075be42b2c39fa15e9432d19e069f8",
+  "originHash" : "ec0d8fe5c1fe50d34926eec3ac2ad0cc974c2cc10f7d448145a05b30360a99b0",
   "pins" : [
     {
       "identity" : "swift-asn1",
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ThorFuchs/Swift-Highlight.git",
       "state" : {
-        "revision" : "9d02d56e1f1281c2ab2a9de6f978f83f60342f27",
-        "version" : "1.12.0"
+        "revision" : "71251b60a8948970daf283b5ced73b8e230d263a",
+        "version" : "1.13.0"
       }
     },
     {
@@ -42,8 +42,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ThorFuchs/Swift-LSP.git",
       "state" : {
-        "revision" : "d5e751fcd453c8b101cb51fc91abd72cd1429746",
-        "version" : "0.5.0"
+        "revision" : "272f2cc540c3d8bf40e8abf825fb9755f5697317",
+        "version" : "0.5.1"
       }
     },
     {
