@@ -14,6 +14,8 @@ editor that speaks the Language Server Protocol gets:
 | Semantic tokens | Functions, symbols, operators, delimiters, environments, text |
 | Highlights | The matching brace, bracket, `\left`/`\right` or `\begin`/`\end` |
 | Folding | Multi-line environments and display formulas |
+| Quick fixes | The command KaTeX names instead of an unsupported one (`\arrowvert` → `\vert`), and close spellings of an unknown command (`\alpah` → `\alpha`) |
+| Outline | The display formulas of a Markdown or LaTeX document, with their `\tag` |
 
 It reads two kinds of documents:
 
@@ -21,7 +23,7 @@ It reads two kinds of documents:
   or with the language id `katex`, `math` or `tex-math`.
 - **Everything else**, such as Markdown and LaTeX: the formulas between
   KaTeX's delimiters `$…$`, `$$…$$`, `\(…\)`, `\[…\]`, and the environments
-  `equation`, `align`, `alignat`, `gather`, `multline` and `CD`. Code blocks
+  `equation`, `align`, `alignat`, `gather` and `CD` (KaTeX has no `multline`). Code blocks
   and inline code are skipped, and `$5 and $10` is not a formula.
 
 ## Install
@@ -68,6 +70,11 @@ language-servers = ["marksman", "katex"]
 | Option | Type | Meaning |
 |---|---|---|
 | `macros` | `{ "\\name": "expansion" }` | Macros for every document, like KaTeX's `macros` option |
+
+The same macros can change while the server runs: send
+`workspace/didChangeConfiguration` with `{"katex": {"macros": {…}}}` (or
+`{"macros": {…}}`). They replace the macros of the initialization options,
+and every open document is checked again.
 
 ## In-process use
 

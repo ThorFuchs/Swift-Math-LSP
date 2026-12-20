@@ -30,6 +30,9 @@ public final class MathLanguageServer: LanguageServerHandler {
         var kind: MathDocumentKind
         var lines: TextLineIndex
         var regions: [MathRegion]
+        /// The text's UTF-16 code units, kept so that each formula's source
+        /// is a slice instead of a copy of the whole document.
+        var units: [UInt16]
 
         init(text: String, version: Int, kind: MathDocumentKind) {
             self.text = text
@@ -37,12 +40,14 @@ public final class MathLanguageServer: LanguageServerHandler {
             self.kind = kind
             lines = TextLineIndex(text)
             regions = MathRegions.find(in: text, kind: kind)
+            units = Array(text.utf16)
         }
 
         mutating func replace(_ text: String) {
             self.text = text
             lines = TextLineIndex(text)
             regions = MathRegions.find(in: text, kind: kind)
+            units = Array(text.utf16)
         }
 
         func region(containing offset: Int) -> MathRegion? {
@@ -50,18 +55,31 @@ public final class MathLanguageServer: LanguageServerHandler {
         }
 
         func source(of region: MathRegion) -> String {
-            String(decoding: Array(text.utf16)[region.range], as: UTF16.self)
+            String(decoding: units[region.range], as: UTF16.self)
         }
     }
 
-    private struct State {
+    /// A formula's source and style, the key of the diagnostics cache.
+    struct FormulaKey: Hashable {
+        var source: String
+        var mode: MathMode
+    }
+
+    struct State {
         var documents: [DocumentURI: Document] = [:]
         var service: MathLanguageService
+        /// The problems of each formula last checked, so that an edit checks
+        /// only the formulas it changed.
+        var problems: [FormulaKey: [MathLanguageService.Problem]] = [:]
         var snippets = false
+        /// The options the server was created with, before the client's macros.
+        var baseOptions: RenderOptions
+        /// The client's code action capabilities, for the shape of the answer.
+        var codeActionCapabilities: TextDocumentClientCapabilities.CodeAction?
         var markdown = true
     }
 
-    private let state: Mutex<State>
+    let state: Mutex<State>
 
     /// A server.
     ///
@@ -69,7 +87,7 @@ public final class MathLanguageServer: LanguageServerHandler {
     ///   macros. A client can add macros with the `macros` member of its
     ///   initialization options.
     public init(options: RenderOptions = .init()) {
-        state = Mutex(State(service: MathLanguageService(options: options)))
+        state = Mutex(State(service: MathLanguageService(options: options), baseOptions: options))
     }
 
     // MARK: LanguageServerHandler
@@ -84,6 +102,8 @@ public final class MathLanguageServer: LanguageServerHandler {
         case let tokens as DocumentSemanticTokensRequest: return .success(self.semanticTokens(tokens))
         case let highlight as DocumentHighlightRequest: return .success(self.highlights(highlight))
         case let folding as FoldingRangeRequest: return .success(self.foldingRanges(folding))
+        case let actions as CodeActionRequest: return .success(self.codeActions(actions))
+        case let symbols as DocumentSymbolRequest: return .success(self.documentSymbols(symbols))
         default: return .failure(.methodNotFound(type(of: request).method))
         }
     }
@@ -113,6 +133,9 @@ public final class MathLanguageServer: LanguageServerHandler {
                 state.documents[change.textDocument.uri] = document
             }
             changed = change.textDocument.uri
+        case let configuration as DidChangeConfigurationNotification:
+            for published in changeConfiguration(configuration) { try? await connection.send(published) }
+            changed = nil
         case let close as DidCloseTextDocumentNotification:
             state.withLock { _ = $0.documents.removeValue(forKey: close.textDocument.uri) }
             try? await connection.send(PublishDiagnosticsNotification(uri: close.textDocument.uri, diagnostics: []))
@@ -127,29 +150,34 @@ public final class MathLanguageServer: LanguageServerHandler {
 
     // MARK: Requests
 
-    func initialize(_ request: InitializeRequest) -> InitializeResult {
+    func initialize(_ request: InitializeRequest) -> ServerInitializeResult {
         let snippets = request.capabilities.textDocument?.completion?.completionItem?.snippetSupport ?? false
         let macros = Self.macros(from: request.initializationOptions)
+        let codeAction = request.capabilities.textDocument?.codeAction
         state.withLock { state in
             state.snippets = snippets
+            state.codeActionCapabilities = codeAction
             if !macros.isEmpty {
                 var options = state.service.options
                 options.macros.merge(macros) { _, new in new }
                 state.service = MathLanguageService(options: options)
+                state.problems = [:]
             }
         }
-        return InitializeResult(capabilities: ServerCapabilities(
+        return ServerInitializeResult(capabilities: ServerCapabilities(
             positionEncoding: .utf16,
             textDocumentSync: .options(TextDocumentSyncOptions(openClose: true, change: .incremental, willSave: false)),
             hoverProvider: .bool(true),
             completionProvider: CompletionOptions(resolveProvider: false, triggerCharacters: ["\\", "{"]),
             signatureHelpProvider: SignatureHelpOptions(triggerCharacters: ["{", "["], retriggerCharacters: ["}", "]"]),
             documentHighlightProvider: .bool(true),
+            documentSymbolProvider: .bool(true),
+            codeActionProvider: .value(.supportsCodeActionRequestsWithLiterals(CodeActionOptions(codeActionKinds: [.quickFix]))),
             foldingRangeProvider: .bool(true),
             semanticTokensProvider: SemanticTokensOptions(
                 legend: SemanticTokensLegend(tokenTypes: Self.tokenTypes, tokenModifiers: []),
                 full: .bool(true))
-        ))
+        ), serverInfo: .init(name: Self.name, version: Self.version))
     }
 
     /// Macros from `initializationOptions: {"macros": {"\\RR": "\\mathbb{R}"}}`.
@@ -160,15 +188,24 @@ public final class MathLanguageServer: LanguageServerHandler {
         return out
     }
 
-    /// The diagnostics of every formula of a document.
+    /// The diagnostics of every formula of a document. Formulas whose
+    /// source and style are unchanged since the last check reuse its result.
     func diagnostics(for uri: DocumentURI) -> PublishDiagnosticsNotification? {
         state.withLock { state in
             guard let document = state.documents[uri] else { return nil }
             var diagnostics: [LanguageServerProtocol.Diagnostic] = []
             for region in document.regions {
-                var service = state.service
-                service.mode = region.mode
-                for problem in service.diagnostics(in: document.source(of: region)) {
+                let key = FormulaKey(source: document.source(of: region), mode: region.mode)
+                let problems: [MathLanguageService.Problem]
+                if let cached = state.problems[key] {
+                    problems = cached
+                } else {
+                    var service = state.service
+                    service.mode = region.mode
+                    problems = service.diagnostics(in: key.source)
+                    state.problems[key] = problems
+                }
+                for problem in problems {
                     let range = shifted(problem.range, by: region)
                     let severity: DiagnosticSeverity = switch problem.severity {
                     case .error: .error
@@ -180,8 +217,21 @@ public final class MathLanguageServer: LanguageServerHandler {
                         severity: severity, code: problem.code.map { .string($0) }, source: "katex", message: problem.message))
                 }
             }
+            Self.trimCache(&state)
             return PublishDiagnosticsNotification(uri: uri, version: document.version, diagnostics: diagnostics)
         }
+    }
+
+    /// Keeps the cache to the formulas of the open documents once it grows
+    /// well past them, so that edits don't accumulate stale entries.
+    private static func trimCache(_ state: inout State) {
+        let formulas = state.documents.values.reduce(0) { $0 + $1.regions.count }
+        guard state.problems.count > 2 * formulas + 1_000 else { return }
+        var live: Set<FormulaKey> = []
+        for document in state.documents.values {
+            for region in document.regions { live.insert(FormulaKey(source: document.source(of: region), mode: region.mode)) }
+        }
+        state.problems = state.problems.filter { live.contains($0.key) }
     }
 
     private func shifted(_ range: Range<Int>, by region: MathRegion) -> Range<Int> {
@@ -329,4 +379,15 @@ public final class MathLanguageServer: LanguageServerHandler {
             return ranges
         }
     }
+}
+
+/// `InitializeResult` with the server's name and version, which the
+/// protocol model leaves out.
+struct ServerInitializeResult: ResponseType, Hashable {
+    struct ServerInfo: Codable, Hashable, Sendable {
+        var name: String
+        var version: String
+    }
+    var capabilities: ServerCapabilities
+    var serverInfo: ServerInfo
 }

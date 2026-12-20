@@ -1,13 +1,13 @@
 {
-  "originHash" : "52507c27b2249069e806477462eb14d3133144684be0045d565c96576a90148b",
+  "originHash" : "38666f33e47dac85cd1acfe7ca31ecd339075be42b2c39fa15e9432d19e069f8",
   "pins" : [
     {
       "identity" : "swift-asn1",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-asn1.git",
       "state" : {
-        "revision" : "811e7af3a1829600a9bc34e03ff70d2e849c28c7",
-        "version" : "1.7.6"
+        "revision" : "298eca20ac3bff311aea140d21ee221f1cc04460",
+        "version" : "1.8.1"
       }
     },
     {
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-crypto.git",
       "state" : {
-        "revision" : "b0b1963823fe828065ef49c09c8c9489f43cf7be",
-        "version" : "5.2.0"
+        "revision" : "df01f95c89b1e93435419ed15ffd51c9d98293db",
+        "version" : "5.4.0"
       }
     },
     {
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ThorFuchs/Swift-Highlight.git",
       "state" : {
-        "revision" : "a3cae668d833534e42a89f8e7a42397dfa07f891",
-        "version" : "1.7.0"
+        "revision" : "9d02d56e1f1281c2ab2a9de6f978f83f60342f27",
+        "version" : "1.12.0"
       }
     },
     {
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ThorFuchs/Swift-JSON.git",
       "state" : {
-        "revision" : "1b3202a7f5c9adcaf21a8aa5c2303eacea5d01de",
-        "version" : "1.12.1"
+        "revision" : "6fd0cd1f9fb58a2da046f5bd7f87f6efb6106b07",
+        "version" : "1.14.0"
       }
     },
     {
@@ -42,8 +42,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ThorFuchs/Swift-LSP.git",
       "state" : {
-        "revision" : "e44cf227b0247cbf9d9b386cb5381c76dad61c5b",
-        "version" : "0.2.0"
+        "revision" : "d5e751fcd453c8b101cb51fc91abd72cd1429746",
+        "version" : "0.5.0"
       }
     },
     {
@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ThorFuchs/Swift-Math-Engine.git",
       "state" : {
-        "revision" : "c8e450ed4a12985e0f19bf50998116462ad225ea",
-        "version" : "1.0.0"
+        "revision" : "f18178bdf66c29acd9ec1d002b3b0aaff1bdb649",
+        "version" : "1.0.1"
       }
     },
     {
