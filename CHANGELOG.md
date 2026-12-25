@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Formulas that differ only in Unicode normalization, such as `é` typed as
+  one character or as `e` with a combining accent, no longer share cached
+  diagnostics. The second one was marked at the wrong place, and a quick fix
+  could replace the wrong characters.
+
 ## 0.1.1
 
 See the [0.1.1 release notes](Documentation/RELEASE-NOTES-0.1.1.md).

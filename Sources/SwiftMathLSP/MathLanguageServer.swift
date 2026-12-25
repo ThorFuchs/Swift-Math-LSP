@@ -57,11 +57,19 @@ public final class MathLanguageServer: LanguageServerHandler {
         func source(of region: MathRegion) -> String {
             String(decoding: units[region.range], as: UTF16.self)
         }
+
+        func key(of region: MathRegion) -> FormulaKey {
+            FormulaKey(units: Array(units[region.range]), mode: region.mode)
+        }
     }
 
     /// A formula's source and style, the key of the diagnostics cache.
+    ///
+    /// The source is compared by its UTF-16 code units. As a `String`, "é" as
+    /// one scalar would equal "e" with a combining accent, and one spelling
+    /// would get the other's problems, whose ranges don't fit it.
     struct FormulaKey: Hashable {
-        var source: String
+        var units: [UInt16]
         var mode: MathMode
     }
 
@@ -195,14 +203,14 @@ public final class MathLanguageServer: LanguageServerHandler {
             guard let document = state.documents[uri] else { return nil }
             var diagnostics: [LanguageServerProtocol.Diagnostic] = []
             for region in document.regions {
-                let key = FormulaKey(source: document.source(of: region), mode: region.mode)
+                let key = document.key(of: region)
                 let problems: [MathLanguageService.Problem]
                 if let cached = state.problems[key] {
                     problems = cached
                 } else {
                     var service = state.service
                     service.mode = region.mode
-                    problems = service.diagnostics(in: key.source)
+                    problems = service.diagnostics(in: document.source(of: region))
                     state.problems[key] = problems
                 }
                 for problem in problems {
@@ -229,7 +237,7 @@ public final class MathLanguageServer: LanguageServerHandler {
         guard state.problems.count > 2 * formulas + 1_000 else { return }
         var live: Set<FormulaKey> = []
         for document in state.documents.values {
-            for region in document.regions { live.insert(FormulaKey(source: document.source(of: region), mode: region.mode)) }
+            for region in document.regions { live.insert(document.key(of: region)) }
         }
         state.problems = state.problems.filter { live.contains($0.key) }
     }
