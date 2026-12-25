@@ -5,9 +5,9 @@ import Testing
 @testable import SwiftMathLSP
 
 @Suite struct MathRegionsTests {
-    private func sources(_ text: String, _ kind: MathDocumentKind = .delimited) -> [String] {
+    private func sources(_ text: String, _ markup: MathMarkup = .markdown) -> [String] {
         let utf16 = Array(text.utf16)
-        return MathRegions.find(in: text, kind: kind).map { String(decoding: utf16[$0.range], as: UTF16.self) }
+        return MathRegions.find(in: text, kind: .delimited, markup: markup).map { String(decoding: utf16[$0.range], as: UTF16.self) }
     }
 
     @Test func formulaFilesAreOneRegion() {
@@ -24,6 +24,72 @@ import Testing
     @Test func skipsCodeAndPrices() {
         #expect(sources("`$x$` and costs $5 and $10 today") == [])
         #expect(sources("```\n$x$\n```\n$y$") == ["y"])
+    }
+
+    @Test func fencesCloseAsInMarkdown() {
+        // The closing fence may be indented, as in a list.
+        #expect(sources("- item\n\n  ```\n  $a$\n  ```\n\n$x$ and $$y$$") == ["x", "y"])
+        #expect(sources("- ```\n  $a$\n\n  $b$\n  ```\n- $x$") == ["x"])
+        #expect(sources("```\r\n$a$\r\n```\r\n$x$") == ["x"])
+        // It is at least as long as the opening one, of the same kind, and alone on its line.
+        #expect(sources("````\n```\n$a$\n```\n````\n$x$") == ["x"])
+        #expect(sources("```\n~~~\n$a$\n``` b\n$c$\n```\n$x$") == ["x"])
+        #expect(sources("```\n$a$\n        ```\n$b$\n```\n$x$") == ["x"])
+        #expect(sources("$x$\n\n```\n$a$") == ["x"])
+        // A block quote ends its code.
+        #expect(sources("> ```\n> $a$\n> ```\n> $x$") == ["x"])
+        #expect(sources("> ```\n> $a$\n\n$x$") == ["x"])
+        #expect(sources("```$a$``` and $x$") == ["x"])
+    }
+
+    @Test func codeSpansEndAtTheSameRunInTheParagraph() {
+        #expect(sources("Path `C:\\` and $x$ then `$b$` and $y$") == ["x", "y"])
+        #expect(sources("a ` b\n\n$x$\n\nc ` d $y$") == ["x", "y"])
+        #expect(sources("``a ` $b$`` $x$") == ["x"])
+        #expect(sources("`$a$\n$b$` $x$") == ["x"])
+        #expect(sources("> a ` b\n>\n> $x$ ` c") == ["x"])
+    }
+
+    @Test func indentedCodeIsSkippedOutsideLists() {
+        #expect(sources("Text\n\n    $a$\n\n    $b$\n\n$x$") == ["x"])
+        #expect(sources("Text\n\n\t$a$\n$x$") == ["x"])
+        #expect(sources("Text\n    $x$") == ["x"])
+        #expect(sources("1. item\n\n    $x$\n\n    - $y$\n\n        $z$") == ["x", "y", "z"])
+        #expect(sources("- item\n\nText\n\n    $a$") == [])
+        // Indentation means nothing in HTML.
+        #expect(sources("<div>\n\n    $x$\n</div>", .other) == ["x"])
+    }
+
+    @Test func htmlCommentsAreSkipped() {
+        #expect(sources("<!-- $a$\n\n$b$ --> $x$") == ["x"])
+        #expect(sources("<!-- $x$") == ["x"])
+    }
+
+    @Test func dollarsInBracesAreNested() {
+        #expect(sources("$\\text{if $x$ holds} + y$ and $z$") == ["\\text{if $x$ holds} + y", "z"])
+        // With a brace missing, the first dollar closes.
+        #expect(sources("$\\frac{a}{$ and $x$") == ["\\frac{a}{", "x"])
+        #expect(sources("$\\{x$ and $y$") == ["\\{x", "y"])
+    }
+
+    @Test func latexHasQuotesCommentsAndVerbatim() {
+        #expect(sources("``see $x$'' and ``$y$''", .latex) == ["x", "y"])
+        #expect(sources("`see $x$' and `$y$'", .latex) == ["x", "y"])
+        #expect(sources("% costs $a\n$x$ 5\\% $y$", .latex) == ["x", "y"])
+        #expect(sources("$$a % $$\n+ b$$ $x$", .latex) == ["a % $$\n+ b", "x"])
+        #expect(sources("\\begin{verbatim}\n$a$ \\\\\n\\end{verbatim}\n$x$", .latex) == ["x"])
+        #expect(sources("\\verb|$a$| \\verb*+$b$+ $x$", .latex) == ["x"])
+        // Every unescaped dollar is math.
+        #expect(sources("$ x $2 and \\$5 $\ny\n$", .latex) == [" x ", "\ny\n"])
+        #expect(sources("Text\n\n    $x$", .latex) == ["x"])
+    }
+
+    @Test func markupFollowsLanguageAndExtension() {
+        #expect(MathMarkup(languageID: "markdown", uri: "file:///a.tex") == .markdown)
+        #expect(MathMarkup(languageID: "tex", uri: "file:///a") == .latex)
+        #expect(MathMarkup(languageID: "plaintext", uri: "file:///a.TEX") == .latex)
+        #expect(MathMarkup(languageID: "", uri: "file:///a.md") == .markdown)
+        #expect(MathMarkup(languageID: "html", uri: "file:///a.html") == .other)
     }
 
     @Test func environmentsAreWholeRegions() {
@@ -80,6 +146,14 @@ import Testing
         #expect(diagnostic.source == "katex")
         #expect(diagnostic.range.lowerBound.line == 2)
         #expect(diagnostic.range.lowerBound.utf16index >= 5)
+        await client.close()
+    }
+
+    @Test func latexDocumentsAreReadAsLaTeX() async throws {
+        let (client, notifications) = try await start()
+        let uri = try DocumentURI(string: "file:///paper.tex")
+        try await open(client, uri, "``see $\\foo$'' and ``b''\n% $\\foo$", language: Language(rawValue: "latex"))
+        #expect(try #require(await nextDiagnostics(notifications)).diagnostics.map(\.range.lowerBound) == [Position(line: 0, utf16index: 7)])
         await client.close()
     }
 
