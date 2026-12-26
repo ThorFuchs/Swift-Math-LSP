@@ -262,4 +262,22 @@ import Testing
         _ = server.diagnostics(for: uri)
         #expect(server.state.withLock { $0.problems.count } == 51)
     }
+
+    /// The two spellings of "é" are equal as Swift strings but differ in
+    /// length, so each formula needs its own diagnostics.
+    @Test(arguments: [["\u{E9}", "e\u{301}"], ["e\u{301}", "\u{E9}"]])
+    func canonicallyEquivalentFormulasKeepTheirOwnDiagnostics(spellings: [String]) throws {
+        let server = MathLanguageServer()
+        let formulas = spellings.map { "\\text{\($0)} \\foo" }
+        #expect(formulas[0] == formulas[1])
+        let text = formulas.map { "$\($0)$" }.joined(separator: "\n\n")
+        server.state.withLock { $0.documents[markdown] = MathLanguageServer.Document(text: text, version: 1, kind: .delimited) }
+        let published = try #require(server.diagnostics(for: markdown))
+        let lines = text.components(separatedBy: "\n").map { Array($0.utf16) }
+        let marked = published.diagnostics.map { diagnostic in
+            let range = diagnostic.range
+            return String(decoding: lines[range.lowerBound.line][range.lowerBound.utf16index..<range.upperBound.utf16index], as: UTF16.self)
+        }
+        #expect(marked == ["\\foo", "\\foo"])
+    }
 }
