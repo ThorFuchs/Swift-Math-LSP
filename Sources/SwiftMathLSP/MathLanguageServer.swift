@@ -28,25 +28,27 @@ public final class MathLanguageServer: LanguageServerHandler {
         var text: String
         var version: Int
         var kind: MathDocumentKind
+        var markup: MathMarkup
         var lines: TextLineIndex
         var regions: [MathRegion]
         /// The text's UTF-16 code units, kept so that each formula's source
         /// is a slice instead of a copy of the whole document.
         var units: [UInt16]
 
-        init(text: String, version: Int, kind: MathDocumentKind) {
+        init(text: String, version: Int, kind: MathDocumentKind, markup: MathMarkup = .markdown) {
             self.text = text
             self.version = version
             self.kind = kind
+            self.markup = markup
             lines = TextLineIndex(text)
-            regions = MathRegions.find(in: text, kind: kind)
+            regions = MathRegions.find(in: text, kind: kind, markup: markup)
             units = Array(text.utf16)
         }
 
         mutating func replace(_ text: String) {
             self.text = text
             lines = TextLineIndex(text)
-            regions = MathRegions.find(in: text, kind: kind)
+            regions = MathRegions.find(in: text, kind: kind, markup: markup)
             units = Array(text.utf16)
         }
 
@@ -122,7 +124,8 @@ public final class MathLanguageServer: LanguageServerHandler {
         case let open as DidOpenTextDocumentNotification:
             let item = open.textDocument
             let kind = MathDocumentKind(languageID: item.language.rawValue, uri: item.uri.stringValue)
-            state.withLock { $0.documents[item.uri] = Document(text: item.text, version: item.version, kind: kind) }
+            let markup = MathMarkup(languageID: item.language.rawValue, uri: item.uri.stringValue)
+            state.withLock { $0.documents[item.uri] = Document(text: item.text, version: item.version, kind: kind, markup: markup) }
             changed = item.uri
         case let change as DidChangeTextDocumentNotification:
             state.withLock { state in

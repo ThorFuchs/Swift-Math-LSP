@@ -8,6 +8,13 @@
   one character or as `e` with a combining accent, no longer share cached
   diagnostics. The second one was marked at the wrong place, and a quick fix
   could replace the wrong characters.
+- Formulas are found in more Markdown documents. An indented closing fence,
+  as in a list, no longer hides every formula after it, and neither do a
+  single backtick or a code span that ends in a backslash.
+- Code in longer fences, in indented code blocks and in HTML comments is no
+  longer read as formulas, and `$\text{if $x$}$` is one formula.
+- LaTeX files are read as LaTeX: backticks are quotation marks, comments and
+  verbatim text are skipped, and `$ x $` is a formula.
 
 ## 0.1.1
 

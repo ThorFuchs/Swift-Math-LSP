@@ -23,8 +23,13 @@ It reads two kinds of documents:
   or with the language id `katex`, `math` or `tex-math`.
 - **Everything else**, such as Markdown and LaTeX: the formulas between
   KaTeX's delimiters `$…$`, `$$…$$`, `\(…\)`, `\[…\]`, and the environments
-  `equation`, `align`, `alignat`, `gather` and `CD` (KaTeX has no `multline`). Code blocks
-  and inline code are skipped, and `$5 and $10` is not a formula.
+  `equation`, `align`, `alignat`, `gather` and `CD` (KaTeX has no `multline`). Code blocks,
+  inline code and HTML comments are skipped, and `$5 and $10` is not a
+  formula. In LaTeX files, comments and verbatim text are skipped instead,
+  and every unescaped `$` is math.
+
+An editor with its own Markdown parser doesn't need this scan: it can open
+each formula as a document with the language id `katex`.
 
 ## Install
 
